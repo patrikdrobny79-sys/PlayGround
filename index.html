@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Deadzone Outbreak</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #78bfa8; font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; color: white; touch-action: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+    #topbar { position: absolute; top: 22px; left: 24px; right: 24px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .brand { text-shadow: 3px 3px 0 #251a16; letter-spacing: 2px; }
+    .brand b { display:block; font-size: 30px; color:#e9e4c8; }
+    .brand span { display:block; font-size:13px; color:#c3bc9e; letter-spacing:5px; }
+    .stats { display:flex; gap:12px; }
+    .stat { min-width:92px; background:rgba(25,29,25,.82); border:1px solid rgba(220,210,177,.25); padding:8px 12px 7px; box-shadow:0 5px 16px rgba(0,0,0,.22); }
+    .stat label { display:block; font:700 10px Arial,sans-serif; color:#aaa58f; letter-spacing:2px; }
+    .stat strong { font-size:23px; line-height:25px; }
+    #healthWrap { position:absolute; left:24px; bottom:24px; width:230px; }
+    #healthLabel { display:flex; justify-content:space-between; font:700 11px Arial,sans-serif; letter-spacing:2px; margin-bottom:5px; }
+    #healthBar { height:12px; background:rgba(19,22,19,.85); border:1px solid rgba(255,255,255,.18); }
+    #healthFill { height:100%; width:100%; background:#d9d6bc; transition:width .15s; }
+    #weapon { position:absolute; right:24px; bottom:24px; min-width:190px; text-align:right; }
+    #weaponName { font-size:21px; letter-spacing:1px; text-shadow:2px 2px 0 #1c1b17; }
+    #ammo { font:700 13px Arial,sans-serif; color:#cac5a9; margin-top:4px; }
+    #crosshair { position:absolute; left:50%; top:50%; width:18px; height:18px; transform:translate(-50%,-50%); }
+    #crosshair:before,#crosshair:after { content:''; position:absolute; background:rgba(255,255,240,.95); box-shadow:0 0 3px rgba(0,0,0,.5); }
+    #crosshair:before { width:18px; height:2px; left:0; top:8px; } #crosshair:after { height:18px; width:2px; left:8px; top:0; }
+    #interact { position:absolute; left:50%; bottom:100px; transform:translateX(-50%); font:800 13px Arial,sans-serif; letter-spacing:1px; background:rgba(20,22,19,.75); border:1px solid rgba(230,225,194,.4); padding:9px 12px; display:none; }
+    #message { position:absolute; left:50%; top:78px; transform:translateX(-50%); font:800 13px Arial,sans-serif; letter-spacing:2px; color:#e5e0bd; text-shadow:2px 2px 0 #27231d; opacity:0; transition:opacity .25s; }
+    #overlay { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; background:linear-gradient(rgba(27,50,45,.22),rgba(10,14,13,.72)); }
+    .panel { width:min(520px, calc(100% - 40px)); text-align:center; background:rgba(20,24,22,.78); border:1px solid rgba(223,217,183,.28); padding:30px 38px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+    .panel h1 { margin:0; font-size:54px; letter-spacing:3px; color:#ebe6c9; text-shadow:4px 4px 0 #4a3a31; }
+    .panel p { font:700 12px Arial,sans-serif; line-height:1.7; letter-spacing:1px; color:#bfc1ad; }
+    #start { pointer-events:auto; margin-top:12px; border:0; background:#ded8b6; color:#252921; padding:13px 28px; font:900 13px Arial,sans-serif; letter-spacing:2px; cursor:pointer; }
+    #start:hover { background:#f1edcf; }
+    #mobile { display:none; }
+    .stick { position:absolute; width:115px; height:115px; border-radius:50%; background:rgba(225,225,205,.08); border:1px solid rgba(255,255,255,.15); bottom:28px; }
+    #stickMove { left:24px; } #stickFire { right:24px; }
+    .stick:after { content:''; position:absolute; width:46px; height:46px; border-radius:50%; left:34px; top:34px; background:rgba(235,230,200,.32); }
+    @media (pointer: coarse), (max-width: 700px) { #mobile { display:block; position:absolute; inset:0; } #topbar { top:10px; left:12px; right:12px; } .brand b{font-size:21px}.brand span{font-size:9px}.stats{gap:5px}.stat{min-width:66px;padding:6px}.stat strong{font-size:17px} #healthWrap{left:145px;bottom:72px;width:150px}.stick{bottom:18px} #weapon{bottom:18px} #message{top:64px} }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="topbar"><div class="brand"><b>DEADZONE</b><span>OUTBREAK</span></div><div class="stats"><div class="stat"><label>KILLS</label><strong id="kills">0</strong></div><div class="stat"><label>BUILDINGS</label><strong id="buildings">0/8</strong></div></div></div>
+  <div id="crosshair"></div><div id="message"></div><div id="interact">[ E ] SEARCH BUILDING</div>
+  <div id="healthWrap"><div id="healthLabel"><span>HEALTH</span><span id="healthText">100</span></div><div id="healthBar"><div id="healthFill"></div></div></div>
+  <div id="weapon"><div id="weaponName">PISTOL</div><div id="ammo">12 / 48</div></div>
+  <div id="mobile"><div class="stick" id="stickMove"></div><div class="stick" id="stickFire"></div></div>
+</div>
+<div id="overlay"><div class="panel"><h1>DEADZONE</h1><p>Find weapons in the 8 abandoned buildings.<br>Survive the outbreak. Search, loot, and shoot.</p><button id="start">ENTER THE DEADZONE</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr,started=false,last=0,mouse={x:0,y:0,down:false},keys={},kills=0,health=100,shake=0;
+const world={w:2200,h:2200};
+let player={x:1100,y:1100,r:14,a:0,ammo:12,clip:12,weapon:'PISTOL',reserve:48,reload:0,fire:0};
+const cam={x:0,y:0};
+const names=['PISTOL','SHOTGUN','RIFLE','SMG'];
+const weaponStats={PISTOL:{ammo:12,reserve:48,damage:34,rate:260,spread:.08,range:650},SHOTGUN:{ammo:6,reserve:24,damage:24,rate:760,spread:.22,range:430,pellets:6},RIFLE:{ammo:30,reserve:90,damage:48,rate:180,spread:.025,range:760},SMG:{ammo:30,reserve:120,damage:23,rate:75,spread:.13,range:560}};
+const buildings=[],zombies=[],pickups=[],particles=[],loot=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random*(b-a)}
+function init(){
+  const spots=[[300,300],[780,260],[1450,280],[1880,520],[310,1450],[780,1850],[1450,1500],[1860,1850]];
+  spots.forEach((p,i)=>buildings.push({x:p[0],y:p[1],w:240,h:190,i,searched:false}));
+  buildings.forEach(b=>{b.walls=[];for(let j=0;j<2;j++)loot.push({x:b.x+rand(45,b.w-45),y:b.y+rand(45,b.h-45),type: j==0?'weapon':'ammo',taken:false})});
+  for(let i=0;i<58;i++){let x,y;do{x=rand(80,world.w-80);y=rand(80,world.h-80)}while(Math.hypot(x-player.x,y-player.y)<280);zombies.push({x,y,r:rand(11,16),hp:100,max:100,a:rand(0,6.28),speed:rand(27,48),hit:0})}
+  for(let i=0;i<22;i++)pickups.push({x:rand(80,world.w-80),y:rand(80,world.h-80),type:Math.random()<.5?'ammo':'med',taken:false});
+}
+init();
+function screen(x,y){return{x:x-cam.x,y:y-cam.y}}
+function update(dt){
+ if(!started)return; const sp=210*dt; let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0); if(mx||my){let l=Math.hypot(mx,my);player.x+=mx/l*sp;player.y+=my/l*sp} player.x=Math.max(20,Math.min(world.w-20,player.x));player.y=Math.max(20,Math.min(world.h-20,player.y));
+ const m=screen(mouse.x+cam.x,mouse.y+cam.y);player.a=Math.atan2(mouse.y-H/2,mouse.x-W/2); // update visual in draw coordinates
+ player.fire-=dt*1000;if(mouse.down&&player.fire<=0)shoot(); if(player.reload>0){player.reload-=dt*1000;if(player.reload<=0){let need=weaponStats[player.weapon].ammo-player.clip,n=Math.min(need,player.reserve);player.clip+=n;player.reserve-=n;}}
+ for(const z of zombies){if(z.hit>0)z.hit-=dt;if(Math.hypot(z.x-player.x,z.y-player.y)<620){z.a=Math.atan2(player.y-z.y,player.x-z.x);let d=Math.hypot(z.x-player.x,z.y-player.y);if(d>28){z.x+=Math.cos(z.a)*z.speed*dt;z.y+=Math.sin(z.a)*z.speed*dt}else if(z.hit<=0){health-=12;health=Math.max(0,health);z.hit=.8}}}
+ for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
+ cam.x+=((player.x-W/2)-cam.x)*Math.min(1,dt*7);cam.y+=((player.y-H/2)-cam.y)*Math.min(1,dt*7);cam.x=Math.max(0,Math.min(world.w-W,cam.x));cam.y=Math.max(0,Math.min(world.h-H,cam.y));if(shake>0)shake-=dt*8;
+ document.getElementById('healthFill').style.width=health+'%';document.getElementById('healthText').textContent=Math.ceil(health);
+ if(health<=0)end('YOU WERE OVERRUN');
+}
+function shoot(){
+ const st=weaponStats[player.weapon];if(player.clip<=0){reload();return}if(player.reload>0)return;player.clip--;player.fire=st.rate;
+ const count=st.pellets||1;let hitAny=false;
+ for(let i=0;i<count;i++){let a=player.a+(Math.random-.5)*st.spread;let sx=player.x,sy=player.y;for(let d=0;d<st.range;d+=12){let x=sx+Math.cos(a)*d,y=sy+Math.sin(a)*d;let hit=zombies.find(z=>!z.dead&&Math.hypot(z.x-x,z.y-y)<z.r);if(hit){hit.hp-=st.damage;hit.hit=.12;hitAny=true;particles.push({x,y,life:.18,vx:rand(-35,35),vy:rand(-35,35)});if(hit.hp<=0&&!hit.dead){hit.dead=true;kills++;document.getElementById('kills').textContent=kills;if(Math.random()<.12)pickups.push({x:hit.x,y:hit.y,type:Math.random()<.55?'ammo':'med',taken:false})}break}}}
+ shake=Math.min(3,shake+1);if(!hitAny&&count===1){let a=player.a;particles.push({x:player.x+Math.cos(a)*45,y:player.y+Math.sin(a)*45,life:.08,vx:0,vy:0})}
+ document.getElementById('ammo').textContent=player.clip+' / '+player.reserve;
+}
+function reload(){const st=weaponStats[player.weapon];if(player.reload<=0&&player.clip<st.ammo&&player.reserve>0){player.reload=850;showMessage('RELOADING')}}
+function showMessage(t){const e=document.getElementById('message');e.textContent=t;e.style.opacity=1;clearTimeout(showMessage.t);showMessage.t=setTimeout(()=>e.style.opacity=0,1400)}
+function end(t){started=false;document.querySelector('.panel h1').textContent=t;document.querySelector('.panel p').textContent='Final kills: '+kills+' • Buildings searched: '+buildings.filter(b=>b.searched).length+'/8';document.getElementById('start').textContent='TRY AGAIN';document.getElementById('overlay').style.display='flex'}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.save();let sx=shake?rand(-shake,shake):0,sy=shake?rand(-shake,shake):0;ctx.translate(-cam.x+sx,-cam.y+sy);
+ ctx.fillStyle='#77b9a1';ctx.fillRect(0,0,world.w,world.h);
+ ctx.strokeStyle='rgba(54,105,86,.12)';ctx.lineWidth=2;for(let x=0;x<world.w;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world.h);ctx.stroke()}for(let y=0;y<world.h;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}
+ ctx.fillStyle='rgba(54,91,75,.16)';for(let i=0;i<55;i++){ctx.beginPath();ctx.arc((i*137)%world.w,(i*223)%world.h,22+(i%4)*8,0,7);ctx.fill()}
+ // roads
+ ctx.fillStyle='#8f9a8a';ctx.fillRect(0,1040,world.w,180);ctx.fillRect(1040,0,180,world.h);ctx.fillStyle='#747f72';ctx.fillRect(0,1125,world.w,8);ctx.fillRect(1125,0,8,world.h);
+ for(const b of buildings){ctx.fillStyle='rgba(20,30,25,.25)';ctx.fillRect(b.x+10,b.y+14,b.w,b.h);ctx.fillStyle=b.searched?'#6f7668':'#777d70';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#555d52';ctx.fillRect(b.x,b.y,b.w,18);ctx.fillStyle='#303a35';ctx.fillRect(b.x+88,b.y+70,64,120);ctx.fillStyle='#b09d67';ctx.fillRect(b.x+94,b.y+76,52,18);ctx.fillStyle='#4d594f';for(let x=b.x+22;x<b.x+b.w-20;x+=45){ctx.fillRect(x,b.y+35,24,42)} }
+ for(const l of loot){if(!l.taken){ctx.fillStyle=l.type==='weapon'?'#d9cf9d':'#a8c39f';ctx.fillRect(l.x-8,l.y-5,16,10);ctx.fillStyle='#252d28';ctx.fillRect(l.x-4,l.y-2,8,4)}}
+ for(const p of pickups){if(!p.taken){ctx.fillStyle=p.type==='med'?'#cfddd1':'#d9cf9d';ctx.beginPath();ctx.arc(p.x,p.y,8,0,7);ctx.fill();ctx.fillStyle='#4b5b50';ctx.fillRect(p.x-1,p.y-5,2,10);ctx.fillRect(p.x-5,p.y-1,10,2)}}
+ for(const z of zombies){if(z.dead)continue;ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.a);ctx.fillStyle=z.hit>0?'#d5d0b2':'#596d5c';ctx.beginPath();ctx.arc(0,0,z.r,0,7);ctx.fill();ctx.fillStyle='#3a493f';ctx.fillRect(-4,-z.r-7,8,10);ctx.fillStyle='#26342d';ctx.fillRect(4,-4,18,7);ctx.restore();if(z.hp<z.max){ctx.fillStyle='#31372f';ctx.fillRect(z.x-16,z.y-z.r-17,32,4);ctx.fillStyle='#bd765f';ctx.fillRect(z.x-16,z.y-z.r-17,32*(z.hp/z.max),4)}}
+ // player
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.a);ctx.fillStyle='#d7d1b2';ctx.beginPath();ctx.arc(0,0,player.r,0,7);ctx.fill();ctx.fillStyle='#26332d';ctx.fillRect(5,-5,32,10);ctx.fillStyle='#b9b08c';ctx.fillRect(28,-3,12,6);ctx.restore();
+ for(const p of particles){if(p.life>0){ctx.globalAlpha=Math.max(0,p.life/.18);ctx.fillStyle='#eee0b4';ctx.fillRect(p.x-2,p.y-2,4,4);ctx.globalAlpha=1}}
+ ctx.restore();
+ // vignette
+ let g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.75);g.addColorStop(.5,'rgba(20,35,29,0)');g.addColorStop(1,'rgba(18,27,24,.28)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyR')reload();if(e.code==='Digit1')setWeapon(0);if(e.code==='Digit2')setWeapon(1);if(e.code==='Digit3')setWeapon(2);if(e.code==='Digit4')setWeapon(3)});addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});canvas.addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
+function setWeapon(i){const n=names[i];if(n===player.weapon)return;if(!player.weaponOwned||!player.weaponOwned.includes(n)){showMessage('WEAPON NOT FOUND');return}player.weapon=n;let st=weaponStats[n];player.clip=st.ammo;player.reserve=st.reserve;document.getElementById('weaponName').textContent=n;document.getElementById('ammo').textContent=player.clip+' / '+player.reserve}
+function interact(){const b=buildings.find(x=>Math.hypot(player.x-(x.x+x.w/2),player.y-(x.y+x.h/2))<145);if(!b)return;const i=document.getElementById('interact');if(!b.searched){b.searched=true;document.getElementById('buildings').textContent=buildings.filter(x=>x.searched).length+'/8';const candidates=loot.filter(l=>Math.abs(l.x-(b.x+b.w/2))<b.w/2&&Math.abs(l.y-(b.y+b.h/2))<b.h/2&&!l.taken);candidates.forEach((l,j)=>{l.taken=true;if(l.type==='weapon'&&!player.weaponOwned){player.weaponOwned=[player.weapon];const opts=['SHOTGUN','RIFLE','SMG'];let w=opts[(b.i+j)%opts.length];if(!player.weaponOwned.includes(w)){player.weaponOwned.push(w);setWeapon(player.weaponOwned.indexOf(w));showMessage(w+' FOUND')}}else if(l.type==='ammo'){player.reserve+=20;document.getElementById('ammo').textContent=player.clip+' / '+player.reserve}});showMessage('BUILDING SEARCHED')}}
+setInterval(()=>{let near=buildings.find(b=>Math.hypot(player.x-(b.x+b.w/2),player.y-(b.y+b.h/2))<145&&!b.searched);document.getElementById('interact').style.display=near&&started?'block':'none';for(const p of pickups){if(!p.taken&&Math.hypot(player.x-p.x,player.y-p.y)<25){p.taken=true;if(p.type==='med')health=Math.min(100,health+30);else player.reserve+=20;document.getElementById('ammo').textContent=player.clip+' / '+player.reserve;document.getElementById('healthText').textContent=Math.ceil(health)}}},100);
+document.getElementById('start').onclick=()=>{document.getElementById('overlay').style.display='none';started=true;mouse.down=false;player.weaponOwned=['PISTOL'];showMessage('SURVIVE')};
+// touch controls
+let mv={x:0,y:0},touchMove=null,touchFire=null;
+function setupStick(el,type){el.addEventListener('touchstart',e=>{e.preventEvent?.();e.preventDefault();const t=e.changedTouches[0];el.dataset.x=t.clientX;el.dataset.y=t.clientY;if(type==='fire')mouse.down=true},{passive:false});el.addEventListener('touchmove',e=>{e.preventDefault();const r=el.getBoundingRect?.()||el.getBoundingClientRect();const t=e.changedTouches[0];let dx=t.clientX-parseFloat(el.dataset.x),dy=t.clientY-parseFloat(el.dataset.y);let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;if(type==='move'){keys.KeyW=dy<-.25;keys.KeyS=dy>.25;keys.KeyA=dx<-.25;keys.KeyD=dx>.25}else{mouse.x=W/2+dx*180;mouse.y=H/2+dy*180}},{passive:false});el.addEventListener('touchend',e=>{if(type==='move'){keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=false}else mouse.down=false},{passive:false})}setupStick(document.getElementById('stickMove'),'move');setupStick(document.getElementById('stickFire'),'fire');
+</script>
+</body>
+</html>
